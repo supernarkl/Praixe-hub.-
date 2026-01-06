@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Praixe Key System</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,Helvetica,sans-serif}
+html,body{width:100%;height:100%;background:black;overflow:hidden}
+canvas{position:fixed;top:0;left:0;width:100%;height:100%}
+.center{
+    position:fixed;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    color:white;
+    padding:20px
+}
+.inner{
+    width:100%;
+    max-width:600px
+}
+.hidden{display:none}
+h1{margin-bottom:25px}
+button{
+    width:100%;
+    padding:16px;
+    margin-top:12px;
+    border:none;
+    border-radius:12px;
+    background:#111;
+    color:white;
+    font-size:17px;
+    cursor:pointer;
+    transition:.3s
+}
+button:hover{transform:scale(1.05);background:#1b1b1b}
+.keybox{
+    background:#0b0b0b;
+    border-radius:12px;
+    padding:18px;
+    margin-top:18px;
+    word-break:break-all
+}
+.cooldown{
+    background:#140000;
+    border:1px solid #ff3b3b;
+    padding:18px;
+    border-radius:12px;
+    margin-top:18px
+}
+.loader{
+    width:44px;
+    height:44px;
+    border:4px solid #222;
+    border-top:4px solid white;
+    border-radius:50%;
+    margin:22px auto;
+    animation:spin 1s linear infinite
+}
+.check{
+    font-size:54px;
+    color:#4cff4c;
+    animation:pop .4s ease-out forwards
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
+</style>
+</head>
+<body>
+
+<canvas id="bg"></canvas>
+
+<div class="center">
+<div class="inner">
+
+<div id="verifying">
+<div style="font-size:22px">Verifying</div>
+<div class="loader"></div>
+</div>
+
+<div id="main" class="hidden">
+<h1>Praixe Key System</h1>
+<button id="generate">Generate Key</button>
+
+<div id="result" class="hidden">
+<div class="keybox" id="keytext"></div>
+<button id="copy">Copy</button>
+<button id="download">Download</button>
+</div>
+
+<div id="cooldown" class="hidden cooldown">
+You can only generate one key every 24 hours.
+</div>
+</div>
+
+</div>
+</div>
+
+<script>
+const canvas=document.getElementById("bg")
+const ctx=canvas.getContext("2d")
+let w,h
+function resize(){
+    w=canvas.width=window.innerWidth
+    h=canvas.height=window.innerHeight
+}
+window.addEventListener("resize",resize)
+resize()
+
+const particles=[]
+for(let i=0;i<260;i++){
+    particles.push({
+        x:Math.random()*w,
+        y:Math.random()*h,
+        r:Math.random()*1+.2,
+        vx:(Math.random()-.5)*.35,
+        vy:(Math.random()-.5)*.35
+    })
+}
+function animate(){
+    ctx.clearRect(0,0,w,h)
+    ctx.fillStyle="white"
+    for(const p of particles){
+        p.x+=p.vx
+        p.y+=p.vy
+        if(p.x<0||p.x>w) p.vx*=-1
+        if(p.y<0||p.y>h) p.vy*=-1
+        ctx.beginPath()
+        ctx.arc(p.x,p.y,p.r,0,Math.PI*2)
+        ctx.fill()
+    }
+    requestAnimationFrame(animate)
+}
+animate()
+
+setTimeout(()=>{
+    document.querySelector(".loader").remove()
+    document.querySelector("#verifying div").innerHTML='<div class="check">✔</div>'
+    setTimeout(()=>{
+        document.getElementById("verifying").classList.add("hidden")
+        document.getElementById("main").classList.remove("hidden")
+    },800)
+},5000)
+
+const genBtn=document.getElementById("generate")
+const result=document.getElementById("result")
+const cooldown=document.getElementById("cooldown")
+const keyText=document.getElementById("keytext")
+
+function genKey(){
+    const rand=Math.random().toString(36).substring(2,10).toUpperCase()
+    const time=Date.now()
+    return `Praixeisback_${time}_${rand}`
+}
+
+genBtn.onclick=()=>{
+    const last=localStorage.getItem("praixe_last")
+    if(last&&Date.now()-last<86400000){
+        cooldown.classList.remove("hidden")
+        return
+    }
+    const key=genKey()
+    localStorage.setItem("praixe_last",Date.now())
+    keyText.textContent=key
+    result.classList.remove("hidden")
+    genBtn.classList.add("hidden")
+}
+
+document.getElementById("copy").onclick=()=>{
+    navigator.clipboard.writeText(keyText.textContent)
+}
+
+document.getElementById("download").onclick=()=>{
+    const blob=new Blob([keyText.textContent],{type:"text/plain"})
+    const a=document.createElement("a")
+    a.href=URL.createObjectURL(blob)
+    a.download="PraixeKey.txt"
+    a.click()
+}
+</script>
+
+</body>
+</html>
